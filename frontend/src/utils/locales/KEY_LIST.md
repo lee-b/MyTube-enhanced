@@ -11,7 +11,11 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
+<<<<<<< HEAD
 Total keys: 1697
+=======
+Total keys: 1399
+>>>>>>> 5274612d (feat(frontend): watched-video filter toggle on the home grid)
 
 ## Summary
 
@@ -21,10 +25,16 @@ Total keys: 1697
 | Bulk video organization | 28 | `bulkInvalidVideos` | `bulkRequestUnknown` |
 | Header | 11 | `myTube` | `instruction` |
 | Home | 30 | `pasteUrl` | `views` |
+<<<<<<< HEAD
 | Settings | 5 | `general` | `downloadSettings` |
 | Settings Categories | 230 | `interfaceDisplay` | `pauseOnFocusLoss` |
 | SponsorBlock (issue #555) | 87 | `sponsorBlockTitle` | `promoteAllAutoTags` |
 | Database | 39 | `database` | `cleanupTempFilesConfirmMessage` |
+=======
+| Settings | 4 | `general` | `downloadSettings` |
+| Settings Categories | 247 | `interfaceDisplay` | `enterNewTagName` |
+| Database | 38 | `database` | `cleanupTempFilesConfirmMessage` |
+>>>>>>> 5274612d (feat(frontend): watched-video filter toggle on the home grid)
 | Task Hooks | 101 | `taskHooks` | `cleanupTempFilesFailed` |
 | Cookie Settings | 13 | `cookieSettings` | `youtubeCookiesMayHaveExpired` |
 | Cloud Drive | 39 | `cloudDriveSettings` | `clearThumbnailCacheConfirmMessage` |
@@ -159,6 +169,8 @@ Total keys: 1697
 | --- |
 | `pasteUrl` |
 | `download` |
+| `showWatched` |
+| `hideWatched` |
 | `search` |
 | `recentDownloads` |
 | `noDownloads` |
