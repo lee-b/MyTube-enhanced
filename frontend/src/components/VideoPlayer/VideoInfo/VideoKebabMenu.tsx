@@ -1,4 +1,4 @@
-import { Add, Cast, Close, Delete, Label, Lock, LockOpen, Share, Visibility, VisibilityOff } from '@mui/icons-material';
+import { Add, Cast, CheckCircle, CheckCircleOutline, Close, Delete, Label, Lock, LockOpen, Share, Visibility, VisibilityOff } from '@mui/icons-material';
 import { Box, Button, Divider, IconButton, Menu, Stack, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
 import React, { useId } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -20,6 +20,9 @@ interface VideoKebabMenuProps {
     isTogglingLock?: boolean;
     onToggleLock?: () => void;
     isLocked?: boolean;
+    onToggleWatched?: () => void;
+    isTogglingWatched?: boolean;
+    isWatched?: boolean;
     onAddTag?: () => void;
     video?: { visibility?: number };
 }
@@ -48,6 +51,9 @@ const VideoKebabMenu: React.FC<VideoKebabMenuProps> = ({
     isTogglingLock = false,
     onToggleLock,
     isLocked = false,
+    onToggleWatched,
+    isTogglingWatched = false,
+    isWatched = false,
     onAddTag,
     video,
 }) => {
@@ -88,6 +94,12 @@ const VideoKebabMenu: React.FC<VideoKebabMenuProps> = ({
         if (onDelete) {
             actions.push({ id: 'delete', label: t('delete'), icon: <Delete />, onClick: onDelete, loading: isDeleting, destructive: true });
         }
+        if (onToggleWatched) {
+            actions.push({
+                id: 'watched', label: isWatched ? t('markUnwatched') : t('markWatched'),
+                icon: isWatched ? <CheckCircle /> : <CheckCircleOutline />, onClick: onToggleWatched, loading: isTogglingWatched,
+            });
+        }
         if (onAddTag) {
             actions.push({ id: 'tag', label: t('addTag'), icon: <Label />, onClick: onAddTag });
         }
@@ -100,7 +112,7 @@ const VideoKebabMenu: React.FC<VideoKebabMenuProps> = ({
     };
 
     if (isMobile) {
-        const mobileOrder = ['share', 'playWith', 'collection', 'tag', 'visibility', 'lock', 'delete'];
+        const mobileOrder = ['share', 'playWith', 'collection', 'tag', 'watched', 'visibility', 'lock', 'delete'];
         const mobileActions = [...actions].sort((a, b) => mobileOrder.indexOf(a.id) - mobileOrder.indexOf(b.id));
 
         return (
