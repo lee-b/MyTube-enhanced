@@ -74,6 +74,8 @@ interface UseVideoFilteringProps {
   authorTags?: Record<string, string[]>;
   collectionTags?: Record<string, string[]>;
   isVisitor?: boolean;
+  /** Hide videos that have already been played (viewCount > 0). */
+  hideWatched?: boolean;
 }
 
 export const useVideoFiltering = ({
@@ -84,6 +86,7 @@ export const useVideoFiltering = ({
   authorTags,
   collectionTags,
   isVisitor = false,
+  hideWatched,
 }: UseVideoFilteringProps): Video[] => {
   const videoArray = useMemo(
     () => (Array.isArray(videos) ? videos : []),
@@ -186,15 +189,19 @@ export const useVideoFiltering = ({
     }
 
     if (viewMode === "all-videos") {
-      return videoArray.filter((video) =>
-        videoMatchesTags(
-          video,
-          normalizedSelectedTags,
-          videoTagSetById,
-          authorTagSetByAuthor,
-          collectionTagSetById,
-          collectionIdsByVideoId
-        )
+      // A missing viewCount (statistics disabled) counts as unwatched, so
+      // the filter degrades to a no-op instead of hiding everything.
+      return videoArray.filter(
+        (video) =>
+          !(hideWatched && (video.viewCount ?? 0) > 0) &&
+          videoMatchesTags(
+            video,
+            normalizedSelectedTags,
+            videoTagSetById,
+            authorTagSetByAuthor,
+            collectionTagSetById,
+            collectionIdsByVideoId
+          )
       );
     }
 
@@ -265,6 +272,7 @@ export const useVideoFiltering = ({
     viewMode,
     isVisitor,
     resumeStoreVersion,
+    hideWatched,
     videoArray,
     normalizedSelectedTags,
     collections,

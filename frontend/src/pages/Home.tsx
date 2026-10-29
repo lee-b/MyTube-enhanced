@@ -116,6 +116,16 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
     // Add default empty array to ensure videos is always an array
     const videoArray = Array.isArray(videos) ? videos : [];
 
+    // Watched-video filter: hidden by default so the front page surfaces
+    // unseen content. Persisted per browser like the sort option.
+    const [showWatched, setShowWatched] = useState<boolean>(
+        () => localStorage.getItem('homeShowWatched') === 'true'
+    );
+    const handleShowWatchedChange = useCallback((show: boolean) => {
+        setShowWatched(show);
+        localStorage.setItem('homeShowWatched', String(show));
+    }, []);
+
     // Filter videos based on view mode
     const filteredVideos = useVideoFiltering({
         videos: videoArray,
@@ -124,7 +134,10 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
         collections,
         authorTags: settings?.authorTags,
         collectionTags: settings?.collectionTags,
-        isVisitor: userRole === 'visitor'
+        isVisitor: userRole === 'visitor',
+        // History is already the "watched" view, so the toggle only bites
+        // in the all-videos grid.
+        hideWatched: viewMode === 'all-videos' && !showWatched
     });
     // "Delete all filtered" removes this instance's files: items from another
     // instance are not deleted from here.
@@ -278,6 +291,8 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
                                 sortAnchorEl={sortAnchorEl}
                                 onSortClick={handleSortClick}
                                 onSortClose={handleSortClose}
+                                showWatched={showWatched}
+                                onShowWatchedChange={handleShowWatchedChange}
                             />
                         </Box>
                         <VideoBatchToolbar selection={selection} pageIds={displayedVideos.map((v) => v.id)}

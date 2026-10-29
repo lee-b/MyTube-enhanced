@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1705
+Total keys: 1707
 
 ## Summary
 
@@ -20,7 +20,7 @@ Total keys: 1705
 | Author avatar management | 30 | `authorAvatarSourceFetch` | `authorAvatarPending` |
 | Bulk video organization | 28 | `bulkInvalidVideos` | `bulkRequestUnknown` |
 | Header | 11 | `myTube` | `instruction` |
-| Home | 38 | `pasteUrl` | `views` |
+| Home | 40 | `pasteUrl` | `views` |
 | Settings | 5 | `general` | `downloadSettings` |
 | Settings Categories | 230 | `interfaceDisplay` | `pauseOnFocusLoss` |
 | SponsorBlock (issue #555) | 87 | `sponsorBlockTitle` | `promoteAllAutoTags` |
@@ -167,6 +167,8 @@ Total keys: 1705
 | `browserRedirector` |
 | `browserRedirectorDescription` |
 | `browserRedirectorOpenGuide` |
+| `showWatched` |
+| `hideWatched` |
 | `search` |
 | `recentDownloads` |
 | `noDownloads` |
