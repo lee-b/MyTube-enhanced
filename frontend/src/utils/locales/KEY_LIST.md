@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1697
+Total keys: 1701
 
 ## Summary
 
@@ -20,7 +20,7 @@ Total keys: 1697
 | Author avatar management | 30 | `authorAvatarSourceFetch` | `authorAvatarPending` |
 | Bulk video organization | 28 | `bulkInvalidVideos` | `bulkRequestUnknown` |
 | Header | 11 | `myTube` | `instruction` |
-| Home | 30 | `pasteUrl` | `views` |
+| Home | 32 | `pasteUrl` | `views` |
 | Settings | 5 | `general` | `downloadSettings` |
 | Settings Categories | 230 | `interfaceDisplay` | `pauseOnFocusLoss` |
 | SponsorBlock (issue #555) | 87 | `sponsorBlockTitle` | `promoteAllAutoTags` |
@@ -45,7 +45,7 @@ Total keys: 1697
 | Batch Download | 6 | `batchDownload` | `addBatchTasks` |
 | Subscriptions | 78 | `subscribeToAuthor` | `clear` |
 | Subscription Retention | 11 | `retentionDays` | `retentionDaysUpdateFailed` |
-| Auto Delete (library-wide age-based cleanup) | 15 | `autoDelete` | `videoUnlocked` |
+| Auto Delete (library-wide age-based cleanup) | 17 | `autoDelete` | `videoUnlocked` |
 | Per-subscription yt-dlp config override (issue #345) | 5 | `editYtdlpConfigOverride` | `ytdlpConfigOverrideUpdateFailed` |
 | Per-subscription filename-template override (issue #368) | 10 | `subscriptionFilenameTemplate` | `subscriptionFilenameTemplateUpdateFailed` |
 | Subscription Pause/Resume | 12 | `pause` | `viaContinuousDownload` |
@@ -159,6 +159,8 @@ Total keys: 1697
 | --- |
 | `pasteUrl` |
 | `download` |
+| `markWatched` |
+| `markUnwatched` |
 | `search` |
 | `recentDownloads` |
 | `noDownloads` |
@@ -1245,6 +1247,8 @@ Total keys: 1697
 | `lockVideo` |
 | `unlockVideo` |
 | `videoLocked` |
+| `videoMarkedWatched` |
+| `videoMarkedUnwatched` |
 | `videoUnlocked` |
 
 ### Per-subscription yt-dlp config override (issue #345)
