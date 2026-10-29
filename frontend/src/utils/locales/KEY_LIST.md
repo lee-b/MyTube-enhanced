@@ -20,7 +20,8 @@ Total keys: 1713
 | Author avatar management | 30 | `authorAvatarSourceFetch` | `authorAvatarPending` |
 | Bulk video organization | 28 | `bulkInvalidVideos` | `bulkRequestUnknown` |
 | Header | 11 | `myTube` | `instruction` |
-| Home | 44 | `pasteUrl` | `views` |
+| Home | 43 | `pasteUrl` | `views` |
+| Ungrouped | 1 | `showWatched` | `showWatched` |
 | Settings | 5 | `general` | `downloadSettings` |
 | Settings Categories | 230 | `interfaceDisplay` | `pauseOnFocusLoss` |
 | SponsorBlock (issue #555) | 87 | `sponsorBlockTitle` | `promoteAllAutoTags` |
@@ -164,15 +165,14 @@ Total keys: 1713
 | `youtubeTakeoverNotReady` |
 | `youtubeTakeoverWatchOnYoutube` |
 | `youtubeTakeoverProgress` |
-| `browserRedirector` |
-| `browserRedirectorDescription` |
-| `browserRedirectorOpenGuide` |
-| `showWatched` |
 | `hideWatched` |
 | `markWatched` |
 | `markUnwatched` |
 | `watched` |
 | `unwatched` |
+| `browserRedirector` |
+| `browserRedirectorDescription` |
+| `browserRedirectorOpenGuide` |
 | `search` |
 | `recentDownloads` |
 | `noDownloads` |
@@ -201,6 +201,12 @@ Total keys: 1713
 | `bilibiliSearchRiskControlled` |
 | `noVideosYet` |
 | `views` |
+
+### Ungrouped
+
+| Key |
+| --- |
+| `showWatched` |
 
 ### Settings
 
