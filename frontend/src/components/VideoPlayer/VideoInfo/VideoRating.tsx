@@ -7,10 +7,13 @@ interface VideoRatingProps {
     viewCount: number | undefined;
     /** Omitted when rating is not possible here; the rating is then shown read-only. */
     onRatingChange?: (newRating: number) => Promise<void>;
+    /** False where this instance records no views (remote items). */
     showViewCount?: boolean;
+    /** Show the raw count instead of watched status (MYTUBE_SHOW_VIEW_COUNTS). */
+    showViewCounts?: boolean;
 }
 
-const VideoRating: React.FC<VideoRatingProps> = ({ rating, viewCount, onRatingChange, showViewCount = true }) => {
+const VideoRating: React.FC<VideoRatingProps> = ({ rating, viewCount, onRatingChange, showViewCount = true, showViewCounts }) => {
     const { t } = useLanguage();
 
     const handleRatingChangeInternal = (_: React.SyntheticEvent, newValue: number | null) => {
@@ -33,7 +36,9 @@ const VideoRating: React.FC<VideoRatingProps> = ({ rating, viewCount, onRatingCh
             )}
             {showViewCount && (
                 <Typography variant="body2" color="text.secondary" sx={{ ml: 2 }}>
-                    {viewCount || 0} {t('views')}
+                    {showViewCounts === true
+                        ? `${viewCount || 0} ${t('views')}`
+                        : (viewCount ?? 0) > 0 ? t('watched') : t('unwatched')}
                 </Typography>
             )}
         </Box>
