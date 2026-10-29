@@ -943,6 +943,7 @@ const VideoPlayer: React.FC = () => {
                             onToggleWatched={can('canEdit') ? handleToggleWatched : undefined}
                             isTogglingWatched={watchedMutation.isPending}
                             isWatched={(video.viewCount ?? 0) > 0}
+                            showViewCounts={settings?.showViewCounts === true}
                             onSeek={handleDescriptionSeek}
                         />
 
