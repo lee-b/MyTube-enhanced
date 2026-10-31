@@ -1,12 +1,10 @@
 import {
-    Card,
-    CardActionArea,
-    Checkbox,
     useMediaQuery,
     useTheme
 } from '@mui/material';
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import VideoEntryCard from './VideoEntryCard';
 import { useVideoTags } from '../contexts/VideoContext';
 import { usePlayerSelection } from '../hooks/usePlayerSelection';
 import { useVideoCardActions } from '../hooks/useVideoCardActions';
@@ -16,6 +14,7 @@ import { useVideoHoverPreview } from '../hooks/useVideoHoverPreview';
 import { useVideoPrefetch } from '../hooks/useVideoPrefetch';
 import { Collection, Video } from '../types';
 import { isRemoteVideo } from '../utils/libraryItem';
+import { formatDuration } from '../utils/formatUtils';
 import { getVideoCardCollectionInfo } from '../utils/videoCardUtils';
 import { VideoCardActions } from './VideoCard/VideoCardActions';
 import { VideoCardContent } from './VideoCard/VideoCardContent';
@@ -109,83 +108,33 @@ const VideoCardBase: React.FC<VideoCardProps> = ({
         prefetchVideo();
     };
 
+    // The whole card activates through a real anchor, so the browser's native
+    // link context menu (right-click / middle-click "open in new tab") works
+    // anywhere on the card, like it does on youtube.com. Collection-first
+    // cards land on their collection page; everything else opens the player.
+    const activateHref = collectionInfo.isFirstInAnyCollection && collectionInfo.firstCollectionId
+        ? `/collection/${collectionInfo.firstCollectionId}`
+        : `/video/${video.id}`;
+
     return (
-        <Card
-            elevation={0}
-            ref={cardRef}
+        <VideoEntryCard
+            cardRef={cardRef}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={() => {
                 setIsCardHovered(false);
                 hoverPreview.handleMouseLeave();
             }}
-            sx={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                position: 'relative',
-                bgcolor: 'transparent',
-                backgroundImage: 'none',
-                boxShadow: 'none',
-                borderRadius: isMobile ? 0 : 2,
-                overflow: 'visible',
-                transition: 'background-color 0.15s ease, color 0.3s, border-color 0.3s',
-                ...(selected && selectionMode && {
-                    outline: isMobile ? 'none' : `2px solid ${theme.palette.primary.main}`,
-                    bgcolor: 'action.selected',
-                    ...(isMobile && {
-                        // Paint inside the card and above the edge-to-edge image.
-                        '&::after': {
-                            content: '""',
-                            position: 'absolute',
-                            inset: 0,
-                            border: `2px solid ${theme.palette.primary.main}`,
-                            borderRadius: 'inherit',
-                            boxSizing: 'border-box',
-                            pointerEvents: 'none',
-                            zIndex: 3,
-                        },
-                    }),
-                }),
-                ...(!isMobile && {
-                    '&:hover': {
-                        bgcolor: 'action.hover',
-                        boxShadow: 'none'
-                    }
-                }),
-                border: collectionInfo.isFirstInAnyCollection
-                    ? `1px solid ${theme.palette.primary.main}`
-                    : 'none'
-            }}
-        >
-            {selectionMode && <Checkbox
-                checked={selected}
-                disabled={selectionDisabled}
-                onChange={() => onSelectionToggle?.(video.id)}
-                onClick={(event) => event.stopPropagation()}
-                slotProps={{ input: { 'aria-label': t('bulkSelectVideo', { title: video.title }) } }}
-                sx={{ position: 'absolute', top: 4, right: 4, zIndex: 12, bgcolor: 'background.paper', borderRadius: 1 }}
-            />}
-            <CardActionArea
-                onClick={selectionMode ? () => onSelectionToggle?.(video.id) : navigation.handleVideoNavigation}
-                disabled={selectionMode && selectionDisabled}
-                aria-pressed={selectionMode ? selected : undefined}
-                tabIndex={selectionMode ? -1 : undefined}
-                sx={{
-                    flexGrow: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'stretch',
-                    borderRadius: isMobile ? 0 : 2,
-                    color: 'inherit',
-                    '& .MuiCardActionArea-focusHighlight': {
-                        bgcolor: 'transparent'
-                    },
-                    '&.Mui-focusVisible': {
-                        outline: `2px solid ${theme.palette.primary.main}`,
-                        outlineOffset: isMobile ? -2 : 2
-                    }
-                }}
-            >
+            activateHref={activateHref}
+            onActivate={navigation.handleVideoNavigation}
+            duration={video.duration ? formatDuration(video.duration) : undefined}
+            selection={selectionMode ? {
+                active: true,
+                selected,
+                disabled: selectionDisabled,
+                onToggle: () => onSelectionToggle?.(video.id),
+                label: t('bulkSelectVideo', { title: video.title }),
+            } : undefined}
+            thumbnail={
                 <VideoCardThumbnail
                     video={video}
                     thumbnailSrc={metadata.thumbnailSrc}
@@ -206,7 +155,8 @@ const VideoCardBase: React.FC<VideoCardProps> = ({
                     selectedTags={selectedTags}
                     onTagClick={onTagClick ?? handleTagToggle}
                 />
-
+            }
+            content={
                 <VideoCardContent
                     video={video}
                     collectionInfo={collectionInfo}
@@ -216,26 +166,34 @@ const VideoCardBase: React.FC<VideoCardProps> = ({
                     } : navigation.handleAuthorClick}
                     isHovered={!selectionMode && hoverPreview.isHovered}
                 />
-            </CardActionArea>
-
-            {!selectionMode && <VideoCardActions
-                video={video}
-                playerMenuAnchor={playerSelection.playerMenuAnchor}
-                setPlayerMenuAnchor={playerSelection.setPlayerMenuAnchor}
-                handlePlayerSelect={playerSelection.handlePlayerSelect}
-                getAvailablePlayers={playerSelection.getAvailablePlayers}
-                showDeleteModal={actions.showDeleteModal}
-                setShowDeleteModal={actions.setShowDeleteModal}
-                confirmDelete={actions.confirmDelete}
-                isDeleting={actions.isDeleting}
-                handleToggleVisibility={actions.handleToggleVisibility}
-                isTogglingVisibility={actions.isTogglingVisibility}
-                canDelete={actions.canDelete}
-                isMobile={isMobile}
-                isTouch={isTouch}
-                isHovered={hoverPreview.isHovered || (isRemote && isCardHovered)}
-            />}
-        </Card>
+            }
+            actions={selectionMode ? undefined : (
+                <VideoCardActions
+                    video={video}
+                    playerMenuAnchor={playerSelection.playerMenuAnchor}
+                    setPlayerMenuAnchor={playerSelection.setPlayerMenuAnchor}
+                    handlePlayerSelect={playerSelection.handlePlayerSelect}
+                    getAvailablePlayers={playerSelection.getAvailablePlayers}
+                    showDeleteModal={actions.showDeleteModal}
+                    setShowDeleteModal={actions.setShowDeleteModal}
+                    confirmDelete={actions.confirmDelete}
+                    isDeleting={actions.isDeleting}
+                    handleToggleVisibility={actions.handleToggleVisibility}
+                    isTogglingVisibility={actions.isTogglingVisibility}
+                    canDelete={actions.canDelete}
+                    isMobile={isMobile}
+                    isTouch={isTouch}
+                    isHovered={hoverPreview.isHovered || (isRemote && isCardHovered)}
+                />
+            )}
+            sx={{
+                // Phones show the grid edge to edge.
+                borderRadius: isMobile ? 0 : 2,
+                border: collectionInfo.isFirstInAnyCollection
+                    ? `1px solid ${theme.palette.primary.main}`
+                    : 'none'
+            }}
+        />
     );
 };
 
