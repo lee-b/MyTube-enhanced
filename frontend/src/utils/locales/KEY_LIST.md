@@ -196,7 +196,7 @@ Total keys: 1721
 | `noYouTubeResults` |
 | `youtubeChannelUploads` |
 | `youtubeChannelLoadFailed` |
-| `channelFilterAll` |
+| `channelSubscribers` |
 | `channelFilterDownloaded` |
 | `noDownloadedChannelVideos` |
 | `latestDownloadedVideos` |
