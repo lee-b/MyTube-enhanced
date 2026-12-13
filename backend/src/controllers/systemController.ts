@@ -21,11 +21,19 @@ interface LatestVersionResponse {
   hasUpdate: boolean;
 }
 
+// The numeric x.y.z core of a version. Local builds of this fork carry a
+// "-localN" suffix (e.g. 1.11.32-local1) on the upstream release they are
+// based on; that build is up to date with 1.11.32 and behind 1.11.33, so the
+// suffix must not take part in the comparison (Number("32-local1") is NaN,
+// which made every comparison false and hid all updates).
+const versionCore = (version: string): number[] =>
+  version.split(/[-+]/, 1)[0].split(".").map(Number);
+
 // Helper to compare semantic versions (v1 > v2)
 const isNewerVersion = (latest: string, current: string): boolean => {
   try {
-    const latestParts = latest.split(".").map(Number);
-    const currentParts = current.split(".").map(Number);
+    const latestParts = versionCore(latest);
+    const currentParts = versionCore(current);
 
     while (latestParts.length > 0 || currentParts.length > 0) {
       const latestPart = latestParts.shift() ?? 0;

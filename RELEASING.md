@@ -10,6 +10,31 @@ Versions are formatted as `MAJOR.MINOR.PATCH` (e.g., `1.0.0`).
 -   **MINOR**: Backwards-compatible functionality.
 -   **PATCH**: Backwards-compatible bug fixes.
 
+## Fork Versioning (MyTube-enhanced)
+
+This fork tracks upstream releases and versions its own builds as
+`<upstream-version>-local<N>`, e.g. `1.11.32-local1`:
+
+-   `<upstream-version>` is the upstream release tag the fork is rebased on.
+-   `N` starts at 1 for each new upstream base and goes up for each fork
+    release on that same base.
+
+After rebasing onto a new upstream release, reset the suffix to `-local1`
+(set the version in `package.json`, `backend/package.json`,
+`frontend/package.json` and their lock files, e.g. with
+`npm version <x.y.z>-local1 --no-git-tag-version` in each directory).
+
+The update check compares only the numeric `x.y.z` core, so a fork build
+counts as up to date with its upstream base and behind the next upstream
+release. Fork builds are not published with `release.sh`, which tags and
+pushes upstream's Docker Hub images.
+
+Fork migrations: the Drizzle migrator applies only migrations dated after the
+last one recorded. After rebasing, number and date fork migrations after
+upstream's latest. If a fork migration that already shipped is renumbered,
+add its old journal timestamp to `RENUMBERED_FORK_MIGRATIONS` in
+`backend/src/db/forkMigrationRenumbering.ts`, and make its SQL idempotent.
+
 ## Creating a Release
 
 We use the `scripts/release/release.sh` script to automate the release process. This script handles:

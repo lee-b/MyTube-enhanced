@@ -1,8 +1,9 @@
 import axios from "axios";
 import { Request, Response } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLatestVersion } from "../../controllers/systemController";
 import { logger } from "../../utils/logger";
+import { VERSION } from "../../version";
 
 // Mock dependencies
 vi.mock("axios");
@@ -162,6 +163,35 @@ describe("SystemController", () => {
       latestVersion: "1.0.1",
       releaseUrl: "url",
       hasUpdate: true,
+    });
+  });
+
+  describe("with a local fork build version", () => {
+    beforeEach(() => {
+      VERSION.number = "1.11.32-local1";
+    });
+    afterEach(() => {
+      VERSION.number = "1.0.0";
+    });
+
+    it.each([
+      ["v1.11.32", false],
+      ["v1.11.31", false],
+      ["v1.11.33", true],
+      ["v1.12.0", true],
+    ])("compares only the release core against %s", async (tag, hasUpdate) => {
+      vi.mocked(axios.get).mockResolvedValueOnce({
+        data: { tag_name: tag, html_url: "url" },
+      });
+
+      await getLatestVersion(req as Request, res as Response);
+
+      expect(json).toHaveBeenCalledWith({
+        currentVersion: "1.11.32-local1",
+        latestVersion: tag.slice(1),
+        releaseUrl: "url",
+        hasUpdate,
+      });
     });
   });
 });

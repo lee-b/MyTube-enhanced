@@ -4,25 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../utils/apiClient';
 import { formatDisplayDateTime } from '../utils/formatUtils';
 import { scheduleNonCriticalTask } from '../utils/scheduleNonCriticalTask';
-
-// Helper to compare semantic versions (v1 > v2)
-const isNewerVersion = (latest: string, current: string): boolean => {
-    try {
-        const latestParts = latest.split('.').map(Number);
-        const currentParts = current.split('.').map(Number);
-
-        while (latestParts.length > 0 || currentParts.length > 0) {
-            const num1 = latestParts.shift() ?? 0;
-            const num2 = currentParts.shift() ?? 0;
-            if (num1 > num2) return true;
-            if (num1 < num2) return false;
-        }
-        return false;
-    } catch {
-        // Fallback to string comparison if parsing fails
-        return latest !== current;
-    }
-};
+import { isNewerVersion } from '../utils/versionCompare';
 
 interface VersionInfoProps {
     showUpdateBadge?: boolean;
