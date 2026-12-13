@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ChannelBlockButton from '../../components/ChannelBlockButton';
 import ChannelSubscribeButton from '../../components/ChannelSubscribeButton';
 import { blockPlatformFromUrl } from '../../utils/blockedChannels';
+import { channelUrlToChannelPath } from '../../utils/youtubeChannelPath';
 import { type YouTubeChannelInfo } from '../../components/YouTubeChannelListing';
 import { useNavigate, useParams } from 'react-router';
 
@@ -89,6 +90,19 @@ const AuthorVideosPage: React.FC = () => {
         return matchedSubscription?.authorUrl ?? null;
     }, [videos, subscriptions, authorName]);
     const blockPlatform = blockPlatformFromUrl(channelUrl);
+
+    // The local channel page (what the redirector shows for a channel with no
+    // downloads). Remembered once resolved, because deleting the author's last
+    // local video also removes the only record of the channel URL: the page
+    // then switches there instead of stranding the user on a bare title with
+    // no listing, Subscribe or Block.
+    const channelPath = channelUrlToChannelPath(channelUrl);
+    const lastChannelPage = useRef<string | null>(null);
+    useEffect(() => {
+        if (channelPath) {
+            lastChannelPage.current = `/channel/youtube/${encodeURIComponent(channelPath)}`;
+        }
+    }, [channelPath]);
     const authorVideos = useMemo(
         () => getAuthorVideos(videos, authorName, channelUrl),
         [videos, authorName, channelUrl]
@@ -158,7 +172,9 @@ const AuthorVideosPage: React.FC = () => {
         addToCollection,
         showSnackbar,
         t,
-        navigateHome: () => navigate('/')
+        // After deleting the whole author, land on its channel page when the
+        // channel is known, like losing the last video any other way.
+        navigateHome: () => navigate(lastChannelPage.current ?? '/', { replace: !!lastChannelPage.current })
     });
 
     const videoCountLabel = useMemo(
@@ -175,6 +191,12 @@ const AuthorVideosPage: React.FC = () => {
         }
         return sortVideos(videosFilteredByTags, 'dateDesc').slice(0, LATEST_DOWNLOAD_LIMIT);
     }, [channelUrl, sortedVideos, videosFilteredByTags]);
+
+    useEffect(() => {
+        if (!loading && authorVideos.length === 0 && !channelUrl && lastChannelPage.current) {
+            navigate(lastChannelPage.current, { replace: true });
+        }
+    }, [loading, authorVideos.length, channelUrl, navigate]);
 
     // Wait for settings so the saved default sort applies on first paint.
     if (loading || settingsLoading) {
