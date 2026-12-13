@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1721
+Total keys: 1733
 
 ## Summary
 
@@ -44,7 +44,7 @@ Total keys: 1721
 | Downloads | 36 | `downloads` | `incompleteDownloadFragments` |
 | Snackbar Messages | 22 | `videoDownloading` | `subtitleDeleted` |
 | Batch Download | 6 | `batchDownload` | `addBatchTasks` |
-| Subscriptions | 78 | `subscribeToAuthor` | `clear` |
+| Subscriptions | 90 | `subscribeToAuthor` | `clear` |
 | Subscription Retention | 11 | `retentionDays` | `retentionDaysUpdateFailed` |
 | Auto Delete (library-wide age-based cleanup) | 17 | `autoDelete` | `videoUnlocked` |
 | Per-subscription yt-dlp config override (issue #345) | 5 | `editYtdlpConfigOverride` | `ytdlpConfigOverrideUpdateFailed` |
@@ -1199,6 +1199,18 @@ Total keys: 1721
 | `confirmUnsubscribe` |
 | `subscribedSuccessfully` |
 | `unsubscribedSuccessfully` |
+| `blockChannel` |
+| `unblockChannel` |
+| `confirmBlockChannel` |
+| `channelBlocked` |
+| `channelBlockedAndUnsubscribed` |
+| `channelUnblocked` |
+| `blockChannelHasLocalVideos` |
+| `channelIsBlocked` |
+| `blockedChannels` |
+| `blockedChannelsDescription` |
+| `noBlockedChannels` |
+| `blockedOn` |
 | `subscriptionUpdated` |
 | `subscriptionUpdateFailed` |
 | `subscriptionAlreadyExists` |

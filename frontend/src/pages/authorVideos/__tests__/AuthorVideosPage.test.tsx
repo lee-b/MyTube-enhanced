@@ -218,6 +218,12 @@ vi.mock('../../../components/ChannelSubscribeButton', () => ({
     ),
 }));
 
+vi.mock('../../../components/ChannelBlockButton', () => ({
+    default: ({ channelName }: { channelName: string }) => (
+        <button data-testid="channel-block-button">{`block ${channelName}`}</button>
+    ),
+}));
+
 vi.mock('../../../components/ConfirmationModal', () => ({
     default: ({ isOpen, onClose, onConfirm, title, message, confirmText, isDanger }: { isOpen: unknown; onClose: MouseEventHandler; onConfirm: MouseEventHandler; title: ReactNode; message: ReactNode; confirmText: ReactNode; isDanger: unknown; [key: string]: unknown }) =>
         isOpen ? (

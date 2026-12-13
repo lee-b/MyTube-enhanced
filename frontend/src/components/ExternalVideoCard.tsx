@@ -27,6 +27,10 @@ interface ExternalVideoCardProps {
     /** Present when the caller supports removing local copies; swaps
      * Download for Delete on results the library already holds. */
     onDeleteRequest?: (result: VideoSearchResult) => void;
+    /** Present when the caller offers blocking the result's channel. Not
+     * offered on results the library holds: blocking is refused while the
+     * channel has downloaded videos. */
+    onBlockChannelRequest?: (result: VideoSearchResult) => void;
 }
 
 /**
@@ -46,7 +50,8 @@ const ExternalVideoCard: React.FC<ExternalVideoCardProps> = ({
     isYoutube,
     downloading,
     onDownload,
-    onDeleteRequest
+    onDeleteRequest,
+    onBlockChannelRequest
 }) => {
     const { t } = useLanguage();
     const navigate = useNavigate();
@@ -228,6 +233,11 @@ const ExternalVideoCard: React.FC<ExternalVideoCardProps> = ({
                     onDownload={!canDelete ? () => onDownload(result) : undefined}
                     downloading={downloading}
                     onDelete={canDelete ? () => onDeleteRequest?.(result) : undefined}
+                    onBlockChannel={
+                        onBlockChannelRequest && !result.local && result.author
+                            ? () => onBlockChannelRequest(result)
+                            : undefined
+                    }
                 />
             }
         />

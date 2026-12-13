@@ -1,5 +1,6 @@
 import * as authorAvatarController from "../controllers/authorAvatarController";
 import express, { NextFunction, RequestHandler, Router } from "express";
+import * as blockedChannelController from "../controllers/blockedChannelController";
 import * as cleanupController from "../controllers/cleanupController";
 import * as cloudStorageController from "../controllers/cloudStorageController";
 import * as collectionController from "../controllers/collectionController";
@@ -370,6 +371,23 @@ const apiRouteDefinitions: ApiRouteDefinition[] = [
     method: "delete",
     path: "/favorites/authors",
     handlers: [asyncHandler(favoriteController.removeFavoriteAuthor)],
+  },
+
+  // Per-user channel block list (visitors manage their own, like favorites)
+  {
+    method: "get",
+    path: "/blocked-channels",
+    handlers: [asyncHandler(blockedChannelController.getBlockedChannels)],
+  },
+  {
+    method: "post",
+    path: "/blocked-channels",
+    handlers: [asyncHandler(blockedChannelController.blockChannel)],
+  },
+  {
+    method: "delete",
+    path: "/blocked-channels/:platform/:channelKey",
+    handlers: [asyncHandler(blockedChannelController.unblockChannel)],
   },
 
   // Recommendation routes

@@ -39,6 +39,19 @@ vi.mock('../../hooks/useSubscriptions', () => ({
     SUBSCRIPTIONS_QUERY_KEY: ['subscriptions'],
 }));
 
+const blockApi = vi.hoisted(() => ({
+    list: [] as unknown[],
+    get: vi.fn(),
+    delete: vi.fn(),
+}));
+vi.mock('../../utils/apiClient', () => ({
+    api: {
+        get: (...args: unknown[]) => blockApi.get(...args),
+        post: vi.fn(),
+        delete: (...args: unknown[]) => blockApi.delete(...args),
+    },
+}));
+
 const queryClient = new QueryClient();
 
 const theme = createTheme();
@@ -75,6 +88,40 @@ describe('YouTubeChannelPage', () => {
         vi.clearAllMocks();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
+        queryClient.clear();
+        blockApi.list = [];
+        blockApi.get.mockImplementation(async () => ({ data: blockApi.list }));
+    });
+
+    it('withholds a blocked channel\'s listing and reloads it once unblocked', async () => {
+        const UC = 'UCzQUP1qoWDoEbmsQxvdjxgQ';
+        blockApi.list = [{ platform: 'youtube', channelKey: UC, channelId: UC, name: 'PowerfulJRE', createdAt: 1 }];
+        blockApi.delete.mockImplementation(async () => {
+            blockApi.list = [];
+            return { data: { success: true } };
+        });
+        const channel = { id: UC, name: 'PowerfulJRE' };
+        fetchMock
+            .mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ results: [], channelPath: `channel/${UC}`, channel, blocked: true }),
+            })
+            .mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ results: [pageResult()], channelPath: `channel/${UC}`, channel, blocked: false }),
+            });
+
+        renderPage();
+
+        expect(await screen.findByText('channelIsBlocked')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'subscribe' })).not.toBeInTheDocument();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'unblockChannel' }));
+
+        await waitFor(() => expect(blockApi.delete).toHaveBeenCalledWith(`/blocked-channels/youtube/${UC}`));
+        expect(await screen.findByText('A recent upload')).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(screen.queryByText('channelIsBlocked')).not.toBeInTheDocument();
     });
 
     it('lists the channel uploads with the channel name as heading', async () => {

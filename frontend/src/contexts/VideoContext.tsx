@@ -222,6 +222,10 @@ export const VideoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     // Reference to track if load more request is in progress (prevents race conditions)
     const loadMoreInProgress = useRef<boolean>(false);
     const loadMoreBilibiliInProgress = useRef<boolean>(false);
+    // Upstream offset each source's next page starts at, as the backend
+    // reports it. It runs ahead of "results shown + 1" once the backend has
+    // skipped results from blocked channels to fill a page.
+    const nextSearchOffset = useRef<Record<ExternalSearchSource, number>>({ youtube: 1, bilibili: 1 });
     // Which sources the search currently on screen was run against.
     const searchedSources = useRef<string | null>(null);
 
@@ -361,6 +365,7 @@ export const VideoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         loadMoreInProgress.current = false;
         loadMoreBilibiliInProgress.current = false;
+        nextSearchOffset.current = { youtube: 1, bilibili: 1 };
         setIsSearchMode(false);
         setSearchTerm('');
         setSearchResults([]);
@@ -393,6 +398,7 @@ export const VideoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             // ignored by its generation check before it can update state.
             loadMoreInProgress.current = false;
             loadMoreBilibiliInProgress.current = false;
+            nextSearchOffset.current = { youtube: 1, bilibili: 1 };
             setLoadingMore(false);
             setLoadingMoreBilibili(false);
 
@@ -472,6 +478,10 @@ export const VideoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     }
                     // Limit search results to prevent memory issues
                     const results: VideoSearchResult[] = response.data.results || [];
+                    nextSearchOffset.current[source] =
+                        typeof response.data.nextOffset === 'number'
+                            ? response.data.nextOffset
+                            : results.length + 1;
                     setResults(results.slice(0, MAX_SEARCH_RESULTS));
                     return results;
                 } catch (externalErr: unknown) {
@@ -566,7 +576,7 @@ export const VideoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (source === 'bilibili') setBilibiliSearchError(null);
 
             const limit = 8;
-            const offset = currentCount + 1;
+            const offset = nextSearchOffset.current[source];
 
             const response = await api.get('/search', {
                 params: {
@@ -583,6 +593,11 @@ export const VideoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (searchGeneration.current !== generation) {
                 return;
             }
+
+            nextSearchOffset.current[source] =
+                typeof response.data.nextOffset === 'number'
+                    ? response.data.nextOffset
+                    : offset + (response.data.results?.length ?? 0);
 
             if (response.data.results && response.data.results.length > 0) {
                 setResults(prev => {

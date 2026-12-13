@@ -12,6 +12,7 @@ import {
   writeFileSafeSync,
 } from "../utils/security";
 import { configureDatabase, db, sqlite } from "./index";
+import { forgetRenumberedForkMigrations } from "./forkMigrationRenumbering";
 import {
   applyPendingMigrationsOverExistingSchema,
   isExistingSchemaObjectError,
@@ -376,6 +377,13 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
 
     const migrationsFolder = path.join(ROOT_DIR, "drizzle");
 
+    // Fork-specific: drop records of fork migrations that were renumbered to
+    // follow upstream's, which would otherwise hide upstream's migrations.
+    const forgotten = forgetRenumberedForkMigrations(sqlite);
+    if (forgotten > 0) {
+      logger.info(`Forgot ${forgotten} record(s) of renumbered fork migrations; they re-run after upstream's.`);
+    }
+
     try {
       migrate(db, { migrationsFolder });
       logger.info("Database migrations completed successfully.");
@@ -462,6 +470,7 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
       ensureAuthorProfilesTable,
       ensureFederationTables,
       ensureVideoVariantsTable,
+      ensureBlockedChannelsTable,
     } = await import(
       "../services/storageService/migrations/schemaMigrations"
     );
@@ -488,6 +497,9 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
 
     // And for migration 0035's quality variants.
     ensureVideoVariantsTable();
+    // And for migration 0036's blocked_channels, so the channel block list
+    // and the search filtering that reads it never hit "no such table".
+    ensureBlockedChannelsTable();
 
     const { migrateLegacySharedVisitorPassword } = await import(
       "../services/userService"

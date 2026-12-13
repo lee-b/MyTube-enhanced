@@ -14,6 +14,7 @@ import { useCollection } from '../contexts/CollectionContext';
 import { useDownload } from '../contexts/DownloadContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useVideo } from '../contexts/VideoContext';
+import { useBlockedChannels } from '../hooks/useBlockedChannels';
 import { VideoSearchResult } from '../types';
 import { getRandomSeed, sortVideos, validateSortOption } from '../utils/videoSort';
 
@@ -119,6 +120,32 @@ const SearchPage: React.FC = () => {
         void deleteVideo(result.localVideoId);
     };
 
+    // The backend already leaves blocked channels out (and back-fills the
+    // page); this hides results of a channel blocked since they arrived.
+    const { findBlocked, block } = useBlockedChannels();
+    const withoutBlocked = (results: VideoSearchResult[]) =>
+        results.filter(
+            (result) =>
+                !findBlocked({ platform: result.source, channelId: result.channelId, name: result.author })
+        );
+    const visibleYoutubeResults = withoutBlocked(searchResults);
+    const visibleBilibiliResults = withoutBlocked(bilibiliSearchResults);
+
+    const handleResultBlockChannel = async (result: VideoSearchResult) => {
+        if (!result.author) return;
+        const channelUrl = result.channelId
+            ? result.source === 'bilibili'
+                ? `https://space.bilibili.com/${result.channelId}`
+                : `https://www.youtube.com/channel/${result.channelId}`
+            : undefined;
+        await block({
+            platform: result.source,
+            name: result.author,
+            channelId: result.channelId,
+            channelUrl,
+        });
+    };
+
     const hasLocalResults = localSearchResults && localSearchResults.length > 0;
 
     const sortedLocalSearchResults = useMemo(() => {
@@ -177,12 +204,13 @@ const SearchPage: React.FC = () => {
                     heading={t('fromYouTube')}
                     loadingLabel={t('loadingYouTubeResults')}
                     emptyLabel={t('noYouTubeResults')}
-                    results={searchResults}
+                    results={visibleYoutubeResults}
                     loading={youtubeLoading}
                     loadingMore={loadingMore}
                     onLoadMore={loadMoreSearchResults}
                     onDownload={handleResultDownload}
                     onDelete={handleResultDelete}
+                    onBlockChannel={handleResultBlockChannel}
                     downloadingIds={downloadingIds}
                 />
             )}
@@ -197,11 +225,12 @@ const SearchPage: React.FC = () => {
                         emptyLabel={t('noBilibiliResults')}
                         errorLabel={bilibiliSearchError ? t(bilibiliSearchError === 'risk_control' ? 'bilibiliSearchRiskControlled' : 'bilibiliSearchFailed') : undefined}
                         onRetry={loadMoreBilibiliSearchResults}
-                        results={bilibiliSearchResults}
-                        loading={bilibiliLoading || (loadingMoreBilibili && bilibiliSearchResults.length === 0)}
+                        results={visibleBilibiliResults}
+                        loading={bilibiliLoading || (loadingMoreBilibili && visibleBilibiliResults.length === 0)}
                         loadingMore={loadingMoreBilibili}
                         onLoadMore={loadMoreBilibiliSearchResults}
                         onDownload={handleResultDownload}
+                        onBlockChannel={handleResultBlockChannel}
                         downloadingIds={downloadingIds}
                     />
                     {query?.trim() && <AuthorSearchSection key={query.trim()} query={query.trim()} />}

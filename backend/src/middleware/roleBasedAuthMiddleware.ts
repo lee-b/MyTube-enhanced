@@ -39,10 +39,13 @@ const VISITOR_ALLOWED_POST_EXACT_PATHS = [
 const VISITOR_ALLOWED_POST_PREFIX_PATHS = [
   "/settings/passkeys/authenticate",
   "/favorites",
+  // Per-user block list: a visitor's block only filters their own view.
+  "/blocked-channels",
 ] as const;
 
 const VISITOR_ALLOWED_DELETE_PREFIX_PATHS = [
   "/favorites",
+  "/blocked-channels",
 ] as const;
 
 /**
