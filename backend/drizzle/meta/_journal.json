@@ -253,6 +253,13 @@
       "when": 1796327132542,
       "tag": "0035_video_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797181768044,
+      "tag": "0036_blocked_channels",
+      "breakpoints": true
     }
   ]
 }

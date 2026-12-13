@@ -28,6 +28,7 @@ import { useTheme } from '@mui/material/styles';
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import BlockedChannelsSection from '../components/BlockedChannelsSection';
 import ConfirmationModal from '../components/ConfirmationModal';
 import SubscriptionFilenameTemplateField from '../components/SubscriptionFilenameTemplateField';
 import { useAuth } from '../contexts/AuthContext';
@@ -1042,6 +1043,8 @@ const SubscriptionsPage: React.FC = () => {
                     </TableContainer>
                 </Box>
             )}
+
+            <BlockedChannelsSection />
 
             <ConfirmationModal
                 isOpen={isUnsubscribeModalOpen}

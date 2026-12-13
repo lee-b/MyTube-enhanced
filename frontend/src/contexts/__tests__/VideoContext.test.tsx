@@ -429,6 +429,44 @@ describe('VideoContext', () => {
     expect(result.current.loadingMore).toBe(false);
   });
 
+  it('pages from the nextOffset the backend reports, not from the result count', async () => {
+    // The backend skips results from blocked channels to fill a page, so its
+    // upstream position runs ahead of "results shown + 1".
+    const offsets: number[] = [];
+    mockApiGet.mockImplementation((url: string, config?: any) => {
+      if (url === '/videos') return Promise.resolve({ data: [] });
+      if (url === '/settings') {
+        return Promise.resolve({ data: { tags: [], showYoutubeSearch: true } });
+      }
+      if (url === '/search') {
+        if (config?.params?.offset === undefined) {
+          return Promise.resolve({ data: { results: [{ id: 'yt1' }, { id: 'yt2' }], nextOffset: 5 } });
+        }
+        offsets.push(config.params.offset);
+        return Promise.resolve({
+          data: { results: [{ id: `yt${config.params.offset}` }], nextOffset: config.params.offset + 3 },
+        });
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useVideo(), { wrapper });
+
+    await act(async () => {
+      await result.current.handleSearch('react');
+    });
+    await act(async () => {
+      await result.current.loadMoreSearchResults();
+    });
+    await act(async () => {
+      await result.current.loadMoreSearchResults();
+    });
+
+    expect(offsets).toEqual([5, 8]);
+    expect(result.current.searchResults.map((entry) => entry.id)).toEqual(['yt1', 'yt2', 'yt5', 'yt8']);
+  });
+
   it('searches the sources the saved settings name, not the pre-load fallbacks', async () => {
     // A cold load of /search?q=... searches before the settings query resolves.
     // Reading the fallbacks there would skip Bilibili and render its section

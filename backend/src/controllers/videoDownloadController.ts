@@ -12,6 +12,11 @@ import {
 import { normalizeAudioFormat } from "../types/settings";
 import * as downloadService from "../services/downloadService";
 import {
+  fetchFilteredPage,
+  getBlockedChannelMatcher,
+} from "../services/blockedChannelService";
+import { resolveFavoriteUserId } from "../services/favoriteService";
+import {
   recordEvent,
   normalizeSourceKind,
   normalizeSurface,
@@ -87,12 +92,30 @@ export const searchVideos = async (
     );
   }
 
-  let results: unknown[];
+  // Results from channels the caller blocked are dropped, and further
+  // upstream results are fetched to take their place, so a page is never
+  // short (or empty) because of the block list. The upstream position the
+  // next page starts at is returned as nextOffset, since it runs ahead of
+  // offset + results.length once anything was dropped.
+  const blocked = getBlockedChannelMatcher(resolveFavoriteUserId(req));
+  const search = (pageOffset: number, pageLimit: number) =>
+    source === "bilibili"
+      ? downloadService.searchBilibili(query, pageLimit, pageOffset)
+      : downloadService.searchYouTube(query, pageLimit, pageOffset);
+  let results: Record<string, any>[];
+  let nextOffset: number;
   try {
-    results =
-      source === "bilibili"
-        ? await downloadService.searchBilibili(query, limit, offset)
-        : await downloadService.searchYouTube(query, limit, offset);
+    ({ results, nextOffset } = await fetchFilteredPage<Record<string, any>>(
+      search,
+      (result) =>
+        blocked.matches({
+          platform: source,
+          channelId: result.channelId,
+          name: result.author,
+        }),
+      offset,
+      limit,
+    ));
   } catch (error) {
     if (source !== "bilibili" || !(error instanceof BilibiliSearchUnavailableError)) throw error;
     res.status(502).json({ error: error.message, code: error.code });
@@ -105,7 +128,7 @@ export const searchVideos = async (
   // lookup is synchronous and cheap (an indexed select per result), and the
   // redirect controller applies the same visibility scoping these rows give.
   const role = getVisibilityScopedRole(req);
-  const resultsWithLocal = (results as Array<Record<string, any>>).map(
+  const resultsWithLocal = results.map(
     (result) => {
       const check = storageService.checkVideoDownloadBySourceId(
         result.id,
@@ -131,7 +154,7 @@ export const searchVideos = async (
   );
 
   // Return { results } format for backward compatibility (frontend expects response.data.results)
-  sendData(res, { results: resultsWithLocal });
+  sendData(res, { results: resultsWithLocal, nextOffset });
 };
 
 /**
@@ -195,7 +218,23 @@ export const channelVideos = async (
     },
   );
 
-  sendData(res, { results: resultsWithLocal, channelPath, channel });
+  // A channel the caller blocked is withheld: the identity is still
+  // returned so the page can name it and offer Unblock.
+  const blockedChannel = getBlockedChannelMatcher(
+    resolveFavoriteUserId(req),
+  ).matches({
+    platform: "youtube",
+    channelId:
+      channel?.id || /^channel\/(UC[\w-]{22})$/.exec(channelPath)?.[1],
+    channelUrl: channel?.url || `https://www.youtube.com/${channelPath}`,
+    name: channel?.name,
+  });
+  if (blockedChannel) {
+    sendData(res, { results: [], channelPath, channel, blocked: true });
+    return;
+  }
+
+  sendData(res, { results: resultsWithLocal, channelPath, channel, blocked: false });
 };
 
 /**

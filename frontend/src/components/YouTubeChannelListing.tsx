@@ -1,16 +1,25 @@
 import { Avatar, Box, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ChannelBlockButton from './ChannelBlockButton';
 import ChannelSubscribeButton from './ChannelSubscribeButton';
 import ExternalSearchSection from './ExternalSearchSection';
 import { useDownload } from '../contexts/DownloadContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useVideo } from '../contexts/VideoContext';
+import { useBlockedChannels } from '../hooks/useBlockedChannels';
 import { authorAvatarFallbackSx } from '../utils/authorAvatarStyles';
 import { formatViewCount } from '../utils/formatUtils';
 import { VideoSearchResult } from '../types';
 
 const CHANNEL_PAGE_SIZE = 24;
+
+interface ChannelListingResponse {
+    results?: VideoSearchResult[];
+    channel?: YouTubeChannelInfo;
+    /** The caller blocked this channel; results are withheld. */
+    blocked?: boolean;
+}
 
 /** Channel identity the listing endpoint derives from the flat playlist
  * response, so the page can present a real name and blurb instead of the
@@ -80,6 +89,11 @@ const YouTubeChannelListing: React.FC<YouTubeChannelListingProps> = ({
     // The backend pages with 1-based playlist offsets, so the next page starts
     // after everything already shown.
     const nextOffsetRef = useRef(1);
+    // The backend withholds a blocked channel's listing; bumping this
+    // reloads it once the channel is unblocked.
+    const [serverBlocked, setServerBlocked] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
+    const { findBlocked, isLoading: blockListLoading } = useBlockedChannels();
 
     const fetchPage = async (offset: number, append: boolean) => {
         try {
@@ -89,7 +103,7 @@ const YouTubeChannelListing: React.FC<YouTubeChannelListingProps> = ({
             if (!response.ok) {
                 throw new Error(`status ${response.status}`);
             }
-            const data = (await response.json()) as { results?: VideoSearchResult[]; channel?: YouTubeChannelInfo };
+            const data = (await response.json()) as ChannelListingResponse;
             const page = data.results ?? [];
             nextOffsetRef.current = offset + page.length;
             setExhausted(page.length < CHANNEL_PAGE_SIZE);
@@ -123,9 +137,10 @@ const YouTubeChannelListing: React.FC<YouTubeChannelListingProps> = ({
                 if (!response.ok) {
                     throw new Error(`status ${response.status}`);
                 }
-                const data = (await response.json()) as { results?: VideoSearchResult[]; channel?: YouTubeChannelInfo };
+                const data = (await response.json()) as ChannelListingResponse;
                 const page = data.results ?? [];
                 if (cancelled) return;
+                setServerBlocked(data.blocked === true);
                 nextOffsetRef.current = 1 + page.length;
                 setExhausted(page.length < CHANNEL_PAGE_SIZE);
                 setResults(page);
@@ -143,7 +158,7 @@ const YouTubeChannelListing: React.FC<YouTubeChannelListingProps> = ({
         return () => {
             cancelled = true;
         };
-    }, [channelPath]);
+    }, [channelPath, reloadKey]);
 
     const handleLoadMore = async () => {
         if (loadingMore || loading || exhausted) return;
@@ -195,9 +210,47 @@ const YouTubeChannelListing: React.FC<YouTubeChannelListingProps> = ({
     }, [channelInfo, results, channelPath]);
 
     const channelUrl = `https://www.youtube.com/${channelPath}`;
+    const channelId = channelInfo?.id || /^channel\/(UC[\w-]{22})$/.exec(channelPath)?.[1];
+
+    // Blocked per the caller's list (which also covers a block made on this
+    // page) or per the server, which withheld the listing.
+    const blockedEntry = findBlocked({
+        platform: 'youtube',
+        channelId,
+        channelUrl: channelInfo?.url || channelUrl,
+        name: channelInfo?.name,
+    });
+    const isBlocked = !!blockedEntry || serverBlocked;
+
+    // Unblocked after the server withheld the listing: fetch it now. Only on
+    // the transition out of a block the list confirmed, so a disagreement
+    // between the list and the server cannot loop. State is adjusted during
+    // render (guarded, so it settles in one pass) rather than in an effect.
+    const [sawBlockedEntry, setSawBlockedEntry] = useState(false);
+    if (blockedEntry && !sawBlockedEntry) {
+        setSawBlockedEntry(true);
+    }
+    if (!blockedEntry && sawBlockedEntry && !blockListLoading) {
+        setSawBlockedEntry(false);
+        if (serverBlocked) {
+            setServerBlocked(false);
+            setLoading(true);
+            setReloadKey((key) => key + 1);
+        }
+    }
 
     const subscribeButton = loading || error ? null : (
-        <ChannelSubscribeButton channelUrl={channelUrl} channelName={channelName} trustedName={channelInfo?.name} />
+        <Stack direction="row" spacing={1}>
+            {!isBlocked && (
+                <ChannelSubscribeButton channelUrl={channelUrl} channelName={channelName} trustedName={channelInfo?.name} />
+            )}
+            <ChannelBlockButton
+                platform="youtube"
+                channelName={channelName}
+                channelId={channelId}
+                channelUrl={channelInfo?.url || channelUrl}
+            />
+        </Stack>
     );
 
     const channelHeader = !loading && !error && (
@@ -290,10 +343,16 @@ const YouTubeChannelListing: React.FC<YouTubeChannelListingProps> = ({
         </>
     );
 
+    const blockedNotice = (
+        <Typography color="text.secondary" sx={{ mt: 2 }}>
+            {t('channelIsBlocked')}
+        </Typography>
+    );
+
     return (
         <>
             {hideChannelHeader ? null : channelHeader}
-            {listingWithFilter}
+            {isBlocked && !loading ? blockedNotice : listingWithFilter}
             {errorText}
         </>
     );

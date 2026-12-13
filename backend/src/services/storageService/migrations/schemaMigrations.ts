@@ -766,6 +766,45 @@ export function ensureAuthorProfilesTable(): void {
   })();
 }
 
+// Ensure the per-user blocked_channels table (migration 0036) exists even if
+// drizzle aborted its batch before reaching it -- the same failure mode as
+// ensureFavoritesTables above. Idempotent, safe every boot.
+export function ensureBlockedChannelsTable(): void {
+  try {
+    sqlite
+      .prepare(
+        `
+      CREATE TABLE IF NOT EXISTS blocked_channels (
+        user_id TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        channel_key TEXT NOT NULL,
+        channel_id TEXT,
+        channel_url TEXT,
+        name TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, platform, channel_key)
+      )
+    `
+      )
+      .run();
+    sqlite
+      .prepare(
+        "CREATE INDEX IF NOT EXISTS idx_blocked_channels_user ON blocked_channels (user_id)"
+      )
+      .run();
+  } catch (error) {
+    logger.error(
+      "Error ensuring blocked_channels table exists",
+      error instanceof Error ? error : new Error(String(error))
+    );
+    throw new MigrationError(
+      "Failed to ensure blocked_channels table",
+      "blocked_channels_table",
+      error instanceof Error ? error : new Error(String(error))
+    );
+  }
+}
+
 // Additive column/table self-heal for videos, downloads, collections,
 // subscriptions, continuous tasks, video_downloads, rss_tokens, users,
 // favorites and download_history, plus the file-size/video_id data backfills.
@@ -1128,6 +1167,9 @@ export function migrateColumnsAndTables(): void {
     // Ensure the favorites tables exist even if drizzle stopped before the
     // 0021 favorites migration was applied.
     ensureFavoritesTables();
+
+    // Same for the blocked_channels table (0036).
+    ensureBlockedChannelsTable();
 
     // Check download_history table for video_id, downloaded_at, deleted_at columns
     const downloadHistoryTableInfo = sqlite

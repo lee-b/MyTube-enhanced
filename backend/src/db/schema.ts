@@ -333,6 +333,29 @@ export const favoriteAuthors = sqliteTable(
   })
 );
 
+// Per-user channel block list. A blocked channel is filtered out of the
+// user's external search results and channel listings. `channelKey` is the
+// match identity: the platform channel id when known, otherwise
+// "name:<lowercased display name>" (see blockedChannelService).
+export const blockedChannels = sqliteTable(
+  "blocked_channels",
+  {
+    userId: text("user_id").notNull(),
+    platform: text("platform").notNull(), // 'youtube' | 'bilibili'
+    channelKey: text("channel_key").notNull(),
+    channelId: text("channel_id"),
+    channelUrl: text("channel_url"),
+    name: text("name").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({
+      columns: [table.userId, table.platform, table.channelKey],
+    }),
+    userIdIdx: index("idx_blocked_channels_user").on(table.userId),
+  })
+);
+
 // Relations
 export const videosRelations = relations(videos, ({ many }) => ({
   collections: many(collectionVideos),

@@ -31,6 +31,7 @@ interface BilibiliSearchEntry {
   bvid?: unknown;
   title?: unknown;
   author?: unknown;
+  mid?: unknown;
   pic?: unknown;
   duration?: unknown;
   play?: unknown;
@@ -130,6 +131,12 @@ export function formatSearchEntry(
     id: bvid,
     title: stripSearchHighlight(entry.title),
     author: typeof entry.author === "string" ? entry.author : "",
+    // Uploader id (the space.bilibili.com/<mid> page); the channel identity
+    // the block list matches on.
+    channelId:
+      typeof entry.mid === "number" || typeof entry.mid === "string"
+        ? String(entry.mid)
+        : undefined,
     thumbnailUrl: normalizeThumbnailUrl(entry.pic),
     duration: parseSearchDuration(entry.duration),
     viewCount: typeof entry.play === "number" ? entry.play : undefined,

@@ -1,5 +1,5 @@
-import { DeleteOutline, Download, PlayArrow } from '@mui/icons-material';
-import { Box, Button } from '@mui/material';
+import { Block, DeleteOutline, Download, PlayArrow } from '@mui/icons-material';
+import { Box, Button, IconButton, Tooltip } from '@mui/material';
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 
@@ -14,6 +14,8 @@ interface VideoEntryActionsProps {
     downloading?: boolean;
     /** Remove the entry from the library; present while it is. */
     onDelete?: (event: React.MouseEvent) => void;
+    /** Block the entry's channel; offered on external search results. */
+    onBlockChannel?: (event: React.MouseEvent) => void;
 }
 
 /**
@@ -27,7 +29,8 @@ export const VideoEntryActions: React.FC<VideoEntryActionsProps> = ({
     viewHref,
     onDownload,
     downloading = false,
-    onDelete
+    onDelete,
+    onBlockChannel
 }) => {
     const { t } = useLanguage();
 
@@ -69,6 +72,17 @@ export const VideoEntryActions: React.FC<VideoEntryActionsProps> = ({
                 >
                     {t('download')}
                 </Button>
+            )}
+            {onBlockChannel && (
+                <Tooltip title={t('blockChannel')}>
+                    <IconButton
+                        aria-label={t('blockChannel')}
+                        color="error"
+                        onClick={onBlockChannel}
+                    >
+                        <Block />
+                    </IconButton>
+                </Tooltip>
             )}
         </Box>
     );

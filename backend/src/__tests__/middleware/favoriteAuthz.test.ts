@@ -38,6 +38,21 @@ describe("roleBasedAuthMiddleware favorites access", () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
+  it("allows visitors to manage their own channel block list", () => {
+    roleBasedAuthMiddleware(
+      { method: "POST", path: "/blocked-channels", user: { role: "visitor", userId: "visitor-1" } } as Request,
+      res,
+      next,
+    );
+    roleBasedAuthMiddleware(
+      { method: "DELETE", path: "/blocked-channels/youtube/name%3Aspam", user: { role: "visitor", userId: "visitor-1" } } as Request,
+      res,
+      next,
+    );
+
+    expect(next).toHaveBeenCalledTimes(2);
+  });
+
   it("continues to block unrelated visitor deletes", () => {
     roleBasedAuthMiddleware(
       { method: "DELETE", path: "/collections/collection-1", user: { role: "visitor", userId: "visitor-1" } } as Request,

@@ -27,6 +27,12 @@ vi.mock('@tanstack/react-query', () => ({
     },
 }));
 
+// The blocked-channels list has its own query hook; it is exercised by its
+// own tests, not this page's react-query mock.
+vi.mock('../../components/BlockedChannelsSection', () => ({
+    default: () => <div data-testid="blocked-channels-section" />,
+}));
+
 vi.mock('../../utils/apiClient', () => ({
     api: {
         get: vi.fn(() => Promise.resolve({ data: [] })),

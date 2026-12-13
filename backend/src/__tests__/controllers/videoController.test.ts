@@ -39,6 +39,21 @@ vi.mock("../../db", () => ({
   },
 }));
 
+// The block list is per-request DB state; tests drive it through a real
+// matcher built from `blockListMock.blocks` while keeping the real back-fill.
+const blockListMock = vi.hoisted(() => ({ blocks: [] as any[] }));
+vi.mock("../../services/blockedChannelService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../services/blockedChannelService")>();
+  return {
+    ...actual,
+    getBlockedChannelMatcher: vi.fn(
+      () => new actual.BlockedChannelMatcher(blockListMock.blocks),
+    ),
+  };
+});
+vi.mock("../../services/favoriteService", () => ({
+  resolveFavoriteUserId: vi.fn(() => "owner"),
+}));
 vi.mock("../../services/downloadService");
 vi.mock("../../services/storageService");
 // No federation peers in these unit tests; remote items have their own suite.
@@ -184,6 +199,7 @@ describe("VideoController", () => {
       expect(status).toHaveBeenCalledWith(200);
       expect(json).toHaveBeenCalledWith({
         results: mockResults.map((result) => ({ ...result, local: false })),
+        nextOffset: 2,
       });
     });
 

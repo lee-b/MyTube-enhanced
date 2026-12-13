@@ -23,6 +23,9 @@ interface ExternalSearchSectionProps {
      * user confirms the removal. Optional; when absent, locally-downloaded
      * results keep the plain View/Download pair. */
     onDelete?: (result: VideoSearchResult) => void;
+    /** Called with a result after the user confirms blocking its channel.
+     * Optional; when absent, cards offer no block action. */
+    onBlockChannel?: (result: VideoSearchResult) => void | Promise<void>;
     /** Ids of the results whose download request has not settled yet. */
     downloadingIds: ReadonlySet<string>;
 }
@@ -47,10 +50,12 @@ const ExternalSearchSection: React.FC<ExternalSearchSectionProps> = ({
     onLoadMore,
     onDownload,
     onDelete,
+    onBlockChannel,
     downloadingIds
 }) => {
     const { t } = useLanguage();
     const [deletionTarget, setDeletionTarget] = React.useState<VideoSearchResult | null>(null);
+    const [blockTarget, setBlockTarget] = React.useState<VideoSearchResult | null>(null);
     const sourceColor = source === 'bilibili' ? platform.bilibili : platform.youtube;
     const hasResults = results && results.length > 0;
     const isYoutube = source === 'youtube';
@@ -83,6 +88,7 @@ const ExternalSearchSection: React.FC<ExternalSearchSectionProps> = ({
                                     downloading={downloadingIds.has(result.id)}
                                     onDownload={onDownload}
                                     onDeleteRequest={onDelete ? (result) => setDeletionTarget(result) : undefined}
+                                    onBlockChannelRequest={onBlockChannel ? (result) => setBlockTarget(result) : undefined}
                                 />
                             </Grid>
                         ))}
@@ -111,6 +117,19 @@ const ExternalSearchSection: React.FC<ExternalSearchSectionProps> = ({
                 title={t('delete')}
                 message={`${t('confirmDelete')} "${deletionTarget?.title ?? ''}"?`}
                 confirmText={t('delete')}
+                isDanger
+            />
+            <ConfirmationModal
+                isOpen={!!blockTarget}
+                onClose={() => setBlockTarget(null)}
+                onConfirm={async () => {
+                    if (!blockTarget) return;
+                    await onBlockChannel?.(blockTarget);
+                }}
+                title={t('blockChannel')}
+                message={t('confirmBlockChannel', { author: blockTarget?.author ?? '' })}
+                confirmText={t('blockChannel')}
+                cancelText={t('cancel')}
                 isDanger
             />
         </Box>

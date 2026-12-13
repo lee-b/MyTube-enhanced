@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BilibiliSearchUnavailableError } from "../../errors/BilibiliSearchError";
 import {
   checkBilibiliCollection,
@@ -77,6 +77,24 @@ vi.mock("../../services/storageService", () => ({
   linkVideoToCollection: vi.fn(),
   cleanupCollectionDirectories: vi.fn(),
   getDownloadStatus: vi.fn(),
+}));
+
+vi.mock("../../db", () => ({ db: {} }));
+
+// The block list is per-request DB state; tests drive it through a real
+// matcher built from `blockListMock.blocks` while keeping the real back-fill.
+const blockListMock = vi.hoisted(() => ({ blocks: [] as any[] }));
+vi.mock("../../services/blockedChannelService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../services/blockedChannelService")>();
+  return {
+    ...actual,
+    getBlockedChannelMatcher: vi.fn(
+      () => new actual.BlockedChannelMatcher(blockListMock.blocks),
+    ),
+  };
+});
+vi.mock("../../services/favoriteService", () => ({
+  resolveFavoriteUserId: vi.fn(() => "owner"),
 }));
 
 vi.mock("../../services/passwordService", () => ({
@@ -195,7 +213,104 @@ describe("channelVideos (YouTube channel listing)", () => {
       // The playlist-level channel identity is passed straight through so
       // the channel page can render a real name and blurb.
       channel: { id: "UCzQUP1qoWDoEbmsQxvdjxgQ", name: "PowerfulJRE" },
+      blocked: false,
     });
+  });
+
+  it("withholds the listing of a blocked channel but still names it", async () => {
+    blockListMock.blocks = [
+      {
+        platform: "youtube",
+        channelKey: "UCzQUP1qoWDoEbmsQxvdjxgQ",
+        channelId: "UCzQUP1qoWDoEbmsQxvdjxgQ",
+        name: "PowerfulJRE",
+        createdAt: 0,
+      },
+    ];
+    req.params = { splat: "@powerfuljre" } as any;
+    vi.mocked(downloadService.searchYouTubeChannel).mockResolvedValue({
+      videos: [{ id: "v1", title: "Recent upload" }],
+      channel: { id: "UCzQUP1qoWDoEbmsQxvdjxgQ", name: "PowerfulJRE" },
+    } as any);
+    vi.mocked(storageService.checkVideoDownloadBySourceId).mockReturnValue(undefined as any);
+
+    try {
+      await channelVideos(req as Request, res as Response);
+    } finally {
+      blockListMock.blocks = [];
+    }
+
+    expect(json).toHaveBeenCalledWith({
+      results: [],
+      channelPath: "@powerfuljre",
+      channel: { id: "UCzQUP1qoWDoEbmsQxvdjxgQ", name: "PowerfulJRE" },
+      blocked: true,
+    });
+  });
+});
+
+describe("searchVideos with a channel block list", () => {
+  let req: Partial<Request>;
+  let res: Partial<Response>;
+  let json: any;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    json = vi.fn();
+    req = { query: {}, body: {}, headers: {} } as any;
+    res = { status: vi.fn(() => ({ json })), json } as any;
+    vi.mocked(storageService.checkVideoDownloadBySourceId).mockReturnValue(undefined as any);
+    blockListMock.blocks = [
+      {
+        platform: "youtube",
+        channelKey: "UCblockedblockedblocked1",
+        channelId: "UCblockedblockedblocked1",
+        name: "Blocked",
+        createdAt: 0,
+      },
+    ];
+  });
+
+  afterEach(() => {
+    blockListMock.blocks = [];
+  });
+
+  // 20 upstream results; every even one is from the blocked channel.
+  const upstream = Array.from({ length: 20 }, (_, index) => ({
+    id: `v${index + 1}`,
+    title: `Video ${index + 1}`,
+    author: index % 2 === 1 ? "Blocked" : `Author ${index + 1}`,
+    channelId: index % 2 === 1 ? "UCblockedblockedblocked1" : `UCother${index}`,
+  }));
+
+  it("back-fills the page past blocked results and reports where the next page starts", async () => {
+    vi.mocked(downloadService.searchYouTube).mockImplementation(
+      async (_query: string, limit?: number, offset?: number) =>
+        upstream.slice((offset ?? 1) - 1, (offset ?? 1) - 1 + (limit ?? 8)),
+    );
+    req.query = { query: "q", limit: "4", offset: "1" } as any;
+
+    await searchVideos(req as Request, res as Response);
+
+    const payload = json.mock.calls[0][0];
+    expect(payload.results.map((result: any) => result.id)).toEqual(["v1", "v3", "v5", "v7"]);
+    expect(payload.nextOffset).toBe(8);
+    // First call is the plain page; the rest only fetch what is missing.
+    expect(vi.mocked(downloadService.searchYouTube).mock.calls[0]).toEqual(["q", 4, 1]);
+  });
+
+  it("matches results without a channel id by author name", async () => {
+    vi.mocked(downloadService.searchYouTube).mockResolvedValue([
+      { id: "a", title: "A", author: "blocked" },
+      { id: "b", title: "B", author: "Fine" },
+    ]);
+    req.query = { query: "q", limit: "8" } as any;
+
+    await searchVideos(req as Request, res as Response);
+
+    const payload = json.mock.calls[0][0];
+    expect(payload.results.map((result: any) => result.id)).toEqual(["b"]);
+    expect(payload.nextOffset).toBe(3);
   });
 });
 
@@ -327,7 +442,7 @@ describe("videoDownloadController extra coverage", () => {
     expect(status).toHaveBeenCalledWith(200);
     // Every result reports whether the library already has it; an unset
     // tracking mock means not local.
-    expect(json).toHaveBeenCalledWith({ results: [{ id: "v1", local: false }] });
+    expect(json).toHaveBeenCalledWith({ results: [{ id: "v1", local: false }], nextOffset: 4 });
   });
 
   it("searchVideos marks results whose download tracking row says they exist", async () => {
@@ -349,6 +464,7 @@ describe("videoDownloadController extra coverage", () => {
         { id: "v1", local: true },
         { id: "v2", local: false },
       ],
+      nextOffset: 3,
     });
   });
 
@@ -363,7 +479,7 @@ describe("videoDownloadController extra coverage", () => {
       "bilibili",
       "video"
     );
-    expect(json).toHaveBeenCalledWith({ results: [{ id: "BV1", local: false }] });
+    expect(json).toHaveBeenCalledWith({ results: [{ id: "BV1", local: false }], nextOffset: 2 });
   });
 
   it("searchVideos routes an explicit bilibili source to the Bilibili search", async () => {
@@ -374,7 +490,7 @@ describe("videoDownloadController extra coverage", () => {
 
     expect(downloadService.searchBilibili).toHaveBeenCalledWith("music", 12, 3);
     expect(downloadService.searchYouTube).not.toHaveBeenCalled();
-    expect(json).toHaveBeenCalledWith({ results: [{ id: "BV1", local: false }] });
+    expect(json).toHaveBeenCalledWith({ results: [{ id: "BV1", local: false }], nextOffset: 4 });
   });
 
   it.each(["BILIBILI_SEARCH_RISK_CONTROLLED", "BILIBILI_SEARCH_UNAVAILABLE"] as const)("searchVideos returns an explicit Bilibili failure: %s", async (code) => {

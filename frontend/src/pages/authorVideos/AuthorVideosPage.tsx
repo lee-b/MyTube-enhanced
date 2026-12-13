@@ -3,7 +3,9 @@ import AuthorAvatarEditor from '../../components/AuthorAvatarEditor';
 import { useAuth } from '../../contexts/AuthContext';
 import { Box, CircularProgress, Container, Typography } from '@mui/material';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ChannelBlockButton from '../../components/ChannelBlockButton';
 import ChannelSubscribeButton from '../../components/ChannelSubscribeButton';
+import { blockPlatformFromUrl } from '../../utils/blockedChannels';
 import { type YouTubeChannelInfo } from '../../components/YouTubeChannelListing';
 import { useNavigate, useParams } from 'react-router';
 
@@ -86,6 +88,7 @@ const AuthorVideosPage: React.FC = () => {
         );
         return matchedSubscription?.authorUrl ?? null;
     }, [videos, subscriptions, authorName]);
+    const blockPlatform = blockPlatformFromUrl(channelUrl);
     const authorVideos = useMemo(
         () => getAuthorVideos(videos, authorName, channelUrl),
         [videos, authorName, channelUrl]
@@ -223,11 +226,24 @@ const AuthorVideosPage: React.FC = () => {
                         unfavoriteLabel={t('unfavorite')}
                         favoriteDisabled={isFavoriteToggling}
                         subscribeButton={channelUrl ? (
-                            <ChannelSubscribeButton
-                                channelUrl={channelUrl}
-                                channelName={authorDisplayName}
-                                trustedName={channelInfo?.name}
-                            />
+                            <>
+                                <ChannelSubscribeButton
+                                    channelUrl={channelUrl}
+                                    channelName={authorDisplayName}
+                                    trustedName={channelInfo?.name}
+                                />
+                                {blockPlatform && (
+                                    // Refused by the backend (with an
+                                    // explanatory error) while the library
+                                    // holds this author's videos.
+                                    <ChannelBlockButton
+                                        platform={blockPlatform}
+                                        channelName={channelInfo?.name || authorDisplayName}
+                                        channelId={channelInfo?.id}
+                                        channelUrl={channelUrl}
+                                    />
+                                )}
+                            </>
                         ) : undefined}
                     />
 
