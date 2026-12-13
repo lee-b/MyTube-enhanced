@@ -140,9 +140,11 @@ vi.mock('../useAuthorTagFilter', () => ({
 }));
 
 const capturedActionArgs = vi.hoisted(() => ({ current: null as null | { authorVideos: Array<{ id: string }> } }));
+let mockActionsParams: { navigateHome: () => void } | undefined;
 vi.mock('../useAuthorVideoActions', () => ({
-    useAuthorVideoActions: (args: { authorVideos: Array<{ id: string }> }) => {
+    useAuthorVideoActions: (args: { authorVideos: Array<{ id: string }>; navigateHome: () => void }) => {
         capturedActionArgs.current = args;
+        mockActionsParams = args;
         return defaultActions();
     },
 }));
@@ -333,6 +335,57 @@ describe('AuthorVideosPage', () => {
             renderPage();
             expect(screen.getByTestId('author-channel-videos')).toBeInTheDocument();
             expect(screen.getByTestId('channel-url').textContent).toBe('https://www.youtube.com/channel/UCtest');
+        });
+
+        it('switches to the local channel page once the last local video is deleted', () => {
+            const { rerender } = renderPage();
+            expect(mockNavigate).not.toHaveBeenCalled();
+
+            // Deleting the last video also removes the only record of the
+            // channel URL; the page must not strand the user on a bare title.
+            mockVideos = [];
+            mockAuthorVideos = [];
+            rerender(
+                <ThemeProvider theme={createTheme()}>
+                    <AuthorVideosPage />
+                </ThemeProvider>
+            );
+
+            expect(mockNavigate).toHaveBeenCalledWith(
+                '/channel/youtube/channel%2FUCtest',
+                { replace: true }
+            );
+        });
+
+        it('stays put when a subscription still identifies the emptied channel', () => {
+            mockSubscriptions = [
+                { id: 's1', author: 'TestAuthor', authorUrl: 'https://www.youtube.com/channel/UCtest' },
+            ];
+            const { rerender } = renderPage();
+            mockVideos = [];
+            mockAuthorVideos = [];
+            rerender(
+                <ThemeProvider theme={createTheme()}>
+                    <AuthorVideosPage />
+                </ThemeProvider>
+            );
+
+            expect(mockNavigate).not.toHaveBeenCalled();
+            expect(screen.getByTestId('channel-url').textContent).toBe('https://www.youtube.com/channel/UCtest');
+        });
+
+        it('lands on the channel page after deleting the whole author when the channel is known', () => {
+            renderPage();
+            mockActionsParams?.navigateHome();
+            expect(mockNavigate).toHaveBeenCalledWith('/channel/youtube/channel%2FUCtest', { replace: true });
+        });
+
+        it('still goes home after deleting an author with no known channel', () => {
+            mockVideos = [{ id: 'v1', title: 'Video 1', author: 'TestAuthor', tags: ['tag1'] }];
+            mockAuthorVideos = [...mockVideos];
+            renderPage();
+            mockActionsParams?.navigateHome();
+            expect(mockNavigate).toHaveBeenCalledWith('/', { replace: false });
         });
 
         it('omits the channel listing when no video carries a channel URL', () => {
