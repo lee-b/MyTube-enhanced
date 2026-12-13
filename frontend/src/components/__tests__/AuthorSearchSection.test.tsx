@@ -40,6 +40,9 @@ const renderSection = (query = 'query') => {
 beforeEach(() => {
   vi.clearAllMocks(); role = 'admin'; showBilibili = true; videoSearchError = null; subscriptions = [];
   mocks.get.mockImplementation(async (path: string) => path === '/subscriptions' ? { data: subscriptions } : page());
+  // The rendered search page also reads the caller's channel block list.
+  const fallback = mocks.get.getMockImplementation()!;
+  mocks.get.mockImplementation(async (path: string) => path === '/blocked-channels' ? { data: [] } : fallback(path));
   mocks.post.mockResolvedValue({ data: { subscription: { id: 'new' } } });
 });
 afterEach(() => { clients.forEach((client) => client.clear()); clients = []; });

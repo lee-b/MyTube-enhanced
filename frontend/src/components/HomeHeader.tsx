@@ -145,24 +145,6 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
                     fontWeight="bold"
                     sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, md: 2 }, flex: '1 0 auto', minWidth: 0, maxWidth: '100%' }}
                 >
-                    <Tooltip title={showWatched ? t('hideWatched') : t('showWatched')}>
-                        <IconButton
-                            aria-label={showWatched ? t('hideWatched') : t('showWatched')}
-                            size="small"
-                            // History already shows only watched videos and
-                            // collections/favorites are curated lists, so the
-                            // toggle only acts on the all-videos grid.
-                            disabled={viewMode !== 'all-videos'}
-                            onClick={() => onShowWatchedChange(!showWatched)}
-                            sx={{
-                                height: '100%',
-                                color: showWatched ? 'primary.main' : 'text.secondary',
-                                mr: { xs: 0.5, md: 1 }
-                            }}
-                        >
-                            {showWatched ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
-                        </IconButton>
-                    </Tooltip>
                     <Button
                         onClick={onSidebarToggle}
                         aria-label={t('toggleSidebar')}
@@ -261,6 +243,24 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
                             ml: 2,
                         }}
                     >
+                        <Tooltip title={showWatched ? t('hideWatched') : t('showWatched')}>
+                            <IconButton
+                                aria-label={showWatched ? t('hideWatched') : t('showWatched')}
+                                size="small"
+                                // History already shows only watched videos and
+                                // collections/favorites are curated lists, so the
+                                // toggle only acts on the all-videos grid.
+                                disabled={viewMode !== 'all-videos'}
+                                onClick={() => onShowWatchedChange(!showWatched)}
+                                sx={{
+                                    height: HEADER_CONTROL_HEIGHT,
+                                    color: showWatched ? 'primary.main' : 'text.secondary',
+                                    mr: { xs: 0.5, md: 1 }
+                                }}
+                            >
+                                {showWatched ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+                            </IconButton>
+                        </Tooltip>
                         <ButtonGroup
                             variant="outlined"
                             size="small"

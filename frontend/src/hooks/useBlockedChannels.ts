@@ -49,7 +49,12 @@ export function useBlockedChannels() {
 
     const query = useQuery<BlockedChannel[]>({
         queryKey: BLOCKED_CHANNELS_QUERY_KEY,
-        queryFn: async () => (await api.get('/blocked-channels')).data as BlockedChannel[],
+        queryFn: async () => {
+            const { data } = await api.get('/blocked-channels');
+            // Anything but a list (an older backend's fallback page, say)
+            // means nothing is blocked, rather than breaking every search.
+            return Array.isArray(data) ? (data as BlockedChannel[]) : [];
+        },
         staleTime: 30_000,
     });
     const blockedChannels = useMemo(() => query.data ?? [], [query.data]);
